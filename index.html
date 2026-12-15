@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Відсоток заробленого</title>
+<meta name="claude:search" content="A short Ukrainian-language questionnaire for a hairstylist's income-tracking app. A person taps answers to five multiple-choice questions about calculating a percentage of earnings, adds an optional note, then copies or shares a plain-text summary. Mobile-first, one question per screen, orange accent.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: one narrow column, one question per screen, big tap cards, sticky bottom action. */
+:root {
+  --bg: #F5F4F1;
+  --surface: #FFFFFF;
+  --ink: #1E1B18;
+  --muted: #6B645C;
+  --line: #E3DFD8;
+  --accent: #C4620F;
+  --accent-soft: #FBE9D8;
+  --on-accent: #FFFFFF;
+  --brand: #D77525;
+  --font-body: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Unbounded", "Onest", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #151413;
+    --surface: #1F1D1B;
+    --ink: #F3EFEA;
+    --muted: #A39B91;
+    --line: #34302B;
+    --accent: #FF9F4D;
+    --accent-soft: #3A2616;
+    --on-accent: #1B1209;
+    --brand: #FF9F4D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #151413;
+  --surface: #1F1D1B;
+  --ink: #F3EFEA;
+  --muted: #A39B91;
+  --line: #34302B;
+  --accent: #FF9F4D;
+  --accent-soft: #3A2616;
+  --on-accent: #1B1209;
+  --brand: #FF9F4D;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
+}
+#app {
+  min-height: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+h1 {
+  margin: 0;
+  font-size: 1.4rem;
+  line-height: 1.25;
+  font-weight: 700;
+  text-wrap: balance;
+}
+p { margin: 0; }
+.muted { color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.95rem; text-wrap: pretty; }
+
+button, textarea, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* top bar */
+.top { display: flex; align-items: center; gap: 12px; min-height: 40px; }
+.back {
+  width: 40px; height: 40px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--surface);
+  display: grid; place-items: center; flex: none; font-size: 1.1rem;
+}
+.back[hidden] { display: none; }
+.progress { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.progress small { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.bar { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--brand); border-radius: 99px; transition: width .25s ease; }
+
+/* intro */
+.brand { font-family: var(--font-display); font-weight: 600; font-size: 0.95rem; color: var(--accent); letter-spacing: 0.01em; }
+.intro { display: flex; flex-direction: column; gap: 16px; padding-top: 24px; }
+.intro h1 { font-family: var(--font-display); font-weight: 600; font-size: 1.55rem; line-height: 1.3; }
+.facts { display: flex; gap: 8px; flex-wrap: wrap; }
+.facts span { background: var(--accent-soft); color: var(--ink); border-radius: 99px; padding: 6px 12px; font-size: 0.9rem; font-weight: 500; }
+
+/* question */
+.q { display: flex; flex-direction: column; gap: 16px; }
+.opts { display: flex; flex-direction: column; gap: 10px; }
+.opt {
+  text-align: left; width: 100%;
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px;
+  padding: 14px 16px; min-height: 56px;
+  display: flex; align-items: flex-start; gap: 12px;
+  transition: border-color .12s ease, background-color .12s ease;
+}
+.opt:active { transform: scale(0.99); }
+.opt .mark {
+  flex: none; width: 22px; height: 22px; margin-top: 1px;
+  border: 2px solid var(--line); background: var(--bg);
+  display: grid; place-items: center; font-size: 0.8rem; font-weight: 700; color: transparent;
+}
+.opt[data-kind="single"] .mark { border-radius: 99px; }
+.opt[data-kind="multi"] .mark { border-radius: 7px; }
+.opt .txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.opt .lbl { font-weight: 600; text-wrap: pretty; }
+.opt .sub { color: var(--muted); font-size: 0.9rem; text-wrap: pretty; }
+.opt[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.opt[aria-pressed="true"] .mark { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+
+.field {
+  width: 100%; border: 1.5px solid var(--line); border-radius: 14px;
+  background: var(--surface); padding: 12px 14px; min-height: 52px;
+}
+textarea.field { min-height: 120px; resize: vertical; }
+.field:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+
+/* bottom actions */
+.actions { margin-top: auto; display: flex; flex-direction: column; gap: 8px; position: sticky; bottom: 0; padding: 12px 0 4px; background: linear-gradient(to top, var(--bg) 70%, transparent); }
+.btn {
+  width: 100%; min-height: 52px; border-radius: 16px; border: 0;
+  background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 1.05rem; padding: 12px 18px;
+}
+.btn[disabled] { opacity: 0.4; cursor: not-allowed; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); font-weight: 600; }
+.skip { background: none; border: 0; color: var(--muted); padding: 10px; text-decoration: underline; text-underline-offset: 3px; align-self: center; }
+
+/* done */
+.done { display: flex; flex-direction: column; gap: 14px; }
+.done h1 { font-family: var(--font-display); font-weight: 600; }
+.summary { min-height: 220px; font-size: 0.95rem; line-height: 1.5; }
+.status { min-height: 1.4em; font-size: 0.9rem; color: var(--muted); text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bar > i, .opt { transition: none; }
+}
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+
+<script>
+/* ------------------------------------------------------------------
+   Content. Edit here to reuse the page for another feature request.
+------------------------------------------------------------------- */
+const FEATURE = "Відсоток заробленого";
+
+/* Answers are emailed to you through Web3Forms (https://web3forms.com).
+   Create a free access key there, paste it below. The key is meant to be public.
+   While it is empty, the form falls back to copy / share. */
+const SUBMIT = {
+  accessKey: "",
+  endpoint: "https://api.web3forms.com/submit"
+};
+
+const QUESTIONS = [
+  {
+    id: "goal", short: "Що порахувати", type: "single",
+    title: "Що саме ви хочете порахувати?",
+    hint: "Оберіть те, що найближче до вашої ситуації.",
+    options: [
+      { label: "Скільки залишається мені, коли салон або власник забирає відсоток", sub: "Наприклад: салону 40%, мені 60%" },
+      { label: "Мій заробіток, бо я працюю на відсотку", sub: "Наприклад: мені 50% від послуг" },
+      { label: "Скільки % від моєї цілі вже зароблено" },
+      { label: "Яку частку складають послуги, чайові й товари" },
+      { other: true, label: "Інше" }
+    ]
+  },
+  {
+    id: "base", short: "Від якої суми", type: "single",
+    title: "Від якої суми рахувати відсоток?",
+    hint: "Приклад: клієнт заплатив 1000 за послугу, 100 чайових і 200 за засіб для волосся.",
+    options: [
+      { label: "Тільки від послуг", sub: "від 1000" },
+      { label: "Від послуг і товарів", sub: "від 1200" },
+      { label: "Від усього, разом із чайовими", sub: "від 1300" },
+      { label: "Для послуг і товарів різний відсоток" },
+      { other: true, label: "Інше" }
+    ]
+  },
+  {
+    id: "rate", short: "Який відсоток", type: "single",
+    title: "Відсоток завжди однаковий?",
+    options: [
+      { label: "Так, один для всіх клієнтів і послуг" },
+      { label: "Різний для різних послуг" },
+      { label: "Різний для різних клієнтів" },
+      { label: "Змінюється з часом", sub: "Наприклад, після підвищення ставки" },
+      { label: "Залежить від суми", sub: "Чим більше заробіток, тим вищий %" },
+      { other: true, label: "Інше" }
+    ]
+  },
+  {
+    id: "where", short: "Де показати", type: "multi",
+    title: "Де ви хочете бачити результат?",
+    hint: "Можна обрати кілька варіантів.",
+    options: [
+      { label: "У підсумку дня" },
+      { label: "В аналітиці за тиждень і місяць" },
+      { label: "На картці кожного клієнта" },
+      { label: "В експорті CSV" },
+      { other: true, label: "Інше" }
+    ]
+  },
+  {
+    id: "now", short: "Як рахують зараз", type: "single",
+    title: "Як ви рахуєте зараз?",
+    options: [
+      { label: "На калькуляторі" },
+      { label: "В голові" },
+      { label: "В Excel або нотатках" },
+      { label: "Не рахую" },
+      { other: true, label: "Інше" }
+    ]
+  }
+];
+
+/* ------------------------------------------------------------------
+   State. Steps: 0 intro, 1..N questions, N+1 note, N+2 done.
+------------------------------------------------------------------- */
+const N = QUESTIONS.length;
+const NOTE_STEP = N + 1;
+const DONE_STEP = N + 2;
+const STORE_KEY = "chairlog-form-percent-earnings-v1";
+
+let state = { step: 0, answers: {}, note: "" };
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+  if (saved && saved.answers) state = saved;
+} catch (e) { /* storage may be unavailable */ }
+
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+const app = document.getElementById("app");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function ans(q) {
+  return state.answers[q.id] || (state.answers[q.id] = { picks: [], other: "" });
+}
+function otherIndex(q) { return q.options.findIndex(o => o.other); }
+function otherPicked(q) { return ans(q).picks.includes(otherIndex(q)); }
+function isAnswered(q) {
+  const a = ans(q);
+  if (!a.picks.length) return false;
+  return !otherPicked(q) || a.other.trim().length > 0;
+}
+
+/* ------------------------------------------------------------------
+   Rendering
+------------------------------------------------------------------- */
+function topBar() {
+  const done = Math.min(state.step, N + 1);
+  const pct = Math.round((done / (N + 1)) * 100);
+  const label = state.step <= N ? `Питання ${state.step} з ${N}` : "Майже готово";
+  return `<div class="top">
+    <button class="back" data-act="back" aria-label="Назад">←</button>
+    <div class="progress"><small>${label}</small><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div></div>
+  </div>`;
+}
+
+function renderIntro() {
+  app.innerHTML = `
+    <div class="intro">
+      <div class="brand">Chairlog</div>
+      <h1>Допоможіть зробити функцію «${esc(FEATURE.toLowerCase())}» саме такою, як вам потрібно</h1>
+      <p class="muted">Я хочу зрозуміти, як ви це уявляєте. Достатньо торкатися варіантів, писати майже нічого не треба.</p>
+      <div class="facts"><span>5 питань</span><span>близько 1 хвилини</span><span>без реєстрації</span></div>
+    </div>
+    <div class="actions"><button class="btn" data-act="start">Почати</button></div>`;
+}
+
+function renderQuestion(i) {
+  const q = QUESTIONS[i - 1];
+  const a = ans(q);
+  const showNext = q.type === "multi" || otherPicked(q);
+  const opts = q.options.map((o, oi) => {
+    const on = a.picks.includes(oi);
+    return `<button class="opt" data-act="pick" data-oi="${oi}" data-kind="${q.type}" aria-pressed="${on}">
+      <span class="mark" aria-hidden="true">✓</span>
+      <span class="txt"><span class="lbl">${esc(o.label)}</span>${o.sub ? `<span class="sub">${esc(o.sub)}</span>` : ""}</span>
+    </button>`;
+  }).join("");
+  const other = otherPicked(q)
+    ? `<input class="field" id="other" type="text" maxlength="200" placeholder="Напишіть своїми словами" value="${esc(a.other)}" autocomplete="off">`
+    : "";
+  const isLast = i === N;
+  app.innerHTML = `
+    ${topBar()}
+    <section class="q">
+      <h1>${esc(q.title)}</h1>
+      ${q.hint ? `<p class="hint">${esc(q.hint)}</p>` : ""}
+      <div class="opts">${opts}</div>
+      ${other}
+    </section>
+    <div class="actions">
+      ${showNext ? `<button class="btn" data-act="next" ${isAnswered(q) ? "" : "disabled"} id="next">${isLast ? "Далі" : "Далі"}</button>` : ""}
+      <button class="skip" data-act="skip">Не знаю, пропустити</button>
+    </div>`;
+  if (otherPicked(q)) {
+    const input = document.getElementById("other");
+    input.addEventListener("input", () => {
+      a.other = input.value; state.sent = false; save();
+      document.getElementById("next").disabled = !isAnswered(q);
+    });
+    if (!a.other) input.focus({ preventScroll: false });
+  }
+}
+
+function renderNote() {
+  app.innerHTML = `
+    ${topBar()}
+    <section class="q">
+      <h1>Є ще щось важливе?</h1>
+      <p class="hint">Необов'язково. Наприклад, як це виглядає у вашій роботі.</p>
+      <textarea class="field" id="note" maxlength="1000" placeholder="Ваша думка"></textarea>
+    </section>
+    <div class="actions">
+      <button class="btn" data-act="finish">Готово</button>
+    </div>`;
+  const note = document.getElementById("note");
+  note.value = state.note || "";
+  note.addEventListener("input", () => { state.note = note.value; state.sent = false; save(); });
+}
+
+function summaryText() {
+  const lines = [`Chairlog: ${FEATURE}`, ""];
+  QUESTIONS.forEach((q, i) => {
+    const a = ans(q);
+    let value;
+    if (!a.picks.length) value = "пропущено";
+    else value = a.picks.map(oi => {
+      const o = q.options[oi];
+      return o.other ? `Інше: ${a.other.trim() || "(без тексту)"}` : o.label + (o.sub ? ` (${o.sub.toLowerCase()})` : "");
+    }).join("; ");
+    lines.push(`${i + 1}. ${q.short}: ${value}`);
+  });
+  if (state.note && state.note.trim()) lines.push("", `Ще: ${state.note.trim()}`);
+  return lines.join("\n");
+}
+
+/* sendState: idle | sending | failed (not persisted). state.sent is persisted. */
+let sendState = "idle";
+
+function renderDone() {
+  const canShare = typeof navigator.share === "function";
+  const auto = !!SUBMIT.accessKey;
+  const sent = auto && state.sent;
+  let title = "Дякую!", lead, buttons = "";
+  const fallback = `${canShare ? `<button class="btn ghost" data-act="share">Надіслати вручну</button>` : ""}<button class="btn ghost" data-act="copy">Скопіювати відповіді</button>`;
+
+  if (sent) {
+    lead = "Відповіді надіслано. Більше нічого робити не треба.";
+  } else if (auto && sendState === "sending") {
+    title = "Надсилаю…"; lead = "Одну секунду.";
+  } else if (auto && sendState === "failed") {
+    title = "Не вийшло надіслати";
+    lead = "Перевірте інтернет і спробуйте ще раз. Або скопіюйте відповіді й надішліть мені самі.";
+    buttons = `<button class="btn" data-act="retry">Спробувати ще раз</button>${fallback}`;
+  } else if (auto) {
+    lead = "Натисніть кнопку, щоб надіслати відповіді.";
+    buttons = `<button class="btn" data-act="retry">Надіслати відповіді</button>`;
+  } else {
+    lead = "Залишився один крок: надішліть ці відповіді мені. Автоматично нічого не відправилось.";
+    buttons = canShare ? `<button class="btn" data-act="share">Надіслати</button><button class="btn ghost" data-act="copy">Скопіювати відповіді</button>` : `<button class="btn" data-act="copy">Скопіювати відповіді</button>`;
+  }
+
+  app.innerHTML = `
+    ${topBar()}
+    <section class="done">
+      <h1>${title}</h1>
+      <p class="muted">${lead}</p>
+      <textarea class="field summary" id="summary" readonly aria-label="Ваші відповіді"></textarea>
+      <div class="status" id="status" role="status"></div>
+    </section>
+    <div class="actions">
+      ${buttons}
+      <button class="skip" data-act="restart">Почати спочатку</button>
+    </div>`;
+  const box = document.getElementById("summary");
+  box.value = summaryText();
+  box.style.height = Math.max(220, box.scrollHeight + 4) + "px";
+}
+
+async function submitAnswers() {
+  if (!SUBMIT.accessKey) { sendState = "idle"; renderDone(); return; }
+  sendState = "sending"; renderDone();
+  try {
+    const res = await fetch(SUBMIT.endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({
+        access_key: SUBMIT.accessKey,
+        subject: `Chairlog: ${FEATURE}`,
+        from_name: "Chairlog форма",
+        message: summaryText(),
+        botcheck: ""
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.success === false) throw new Error(data.message || res.status);
+    state.sent = true; sendState = "idle"; save();
+  } catch (e) {
+    sendState = "failed";
+  }
+  if (state.step === DONE_STEP) renderDone();
+}
+
+function render() {
+  window.scrollTo(0, 0);
+  if (state.step === 0) renderIntro();
+  else if (state.step <= N) renderQuestion(state.step);
+  else if (state.step === NOTE_STEP) renderNote();
+  else renderDone();
+  const back = app.querySelector(".back");
+  if (back && state.step === 0) back.hidden = true;
+}
+
+function go(step) { state.step = step; save(); render(); }
+
+function setStatus(msg) {
+  const el = document.getElementById("status");
+  if (el) el.textContent = msg;
+}
+
+async function copySummary() {
+  const text = summaryText();
+  try {
+    await navigator.clipboard.writeText(text);
+    setStatus("Скопійовано. Вставте у відповідь на лист або в чат.");
+    return;
+  } catch (e) { /* fall through */ }
+  const ta = document.getElementById("summary");
+  try {
+    ta.focus(); ta.select();
+    if (document.execCommand("copy")) { setStatus("Скопійовано. Вставте у відповідь на лист або в чат."); return; }
+  } catch (e) {}
+  setStatus("Не вдалося скопіювати автоматично. Виділіть текст вище й скопіюйте вручну.");
+}
+
+async function shareSummary() {
+  try {
+    await navigator.share({ title: `Chairlog: ${FEATURE}`, text: summaryText() });
+    setStatus("Дякую!");
+  } catch (e) {
+    if (e && e.name === "AbortError") return;
+    copySummary();
+  }
+}
+
+/* ------------------------------------------------------------------
+   Events
+------------------------------------------------------------------- */
+let advanceTimer = null;
+app.addEventListener("click", ev => {
+  const btn = ev.target.closest("[data-act]");
+  if (!btn || btn.disabled) return;
+  const act = btn.dataset.act;
+  const q = state.step >= 1 && state.step <= N ? QUESTIONS[state.step - 1] : null;
+  if (act === "pick" || act === "skip") state.sent = false;   // answers changed: allow sending again
+
+  if (act === "start") go(1);
+  else if (act === "back") { clearTimeout(advanceTimer); go(Math.max(0, state.step - 1)); }
+  else if (act === "next") go(state.step + 1);
+  else if (act === "skip") { if (q) state.answers[q.id] = { picks: [], other: "" }; go(state.step + 1); }
+  else if (act === "finish") { go(DONE_STEP); submitAnswers(); }
+  else if (act === "retry") submitAnswers();
+  else if (act === "copy") copySummary();
+  else if (act === "share") shareSummary();
+  else if (act === "restart") { state = { step: 0, answers: {}, note: "", sent: false }; sendState = "idle"; save(); render(); }
+  else if (act === "pick" && q) {
+    const oi = Number(btn.dataset.oi);
+    const a = ans(q);
+    clearTimeout(advanceTimer);
+    if (q.type === "multi") {
+      a.picks = a.picks.includes(oi) ? a.picks.filter(x => x !== oi) : [...a.picks, oi];
+      save(); renderQuestion(state.step);
+    } else {
+      a.picks = [oi];
+      save(); renderQuestion(state.step);
+      if (!q.options[oi].other) advanceTimer = setTimeout(() => go(state.step + 1), 220);
+    }
+  }
+});
+
+render();
+</script>
+</body>
+</html>
